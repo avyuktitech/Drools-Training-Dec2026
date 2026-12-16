@@ -1,0 +1,83 @@
+package rules.flow;
+import com.demo.Customer;
+import com.demo.Loan;
+
+// ---------- D10: agenda groups ----------
+rule "AG validate"
+    agenda-group "validation"
+when
+    $l : Loan( status == "NEW", amount > 0 )
+then
+    System.out.println("  [validation] ok");
+    modify( $l ) { setStatus("VALID") }
+end
+
+rule "AG decide"
+    agenda-group "decision"
+when
+    Customer( $n : name, score >= 700 )
+    $l : Loan( name == $n, status == "VALID" )
+then
+    System.out.println("  [decision] approved");
+    modify( $l ) { setStatus("APPROVED") }
+end
+
+// ---------- D11: ruleflow groups ----------
+rule "RF validation"
+    ruleflow-group "rf-validation"
+when
+    $l : Loan( status == "NEW", amount > 0 )
+then
+    modify( $l ) { setStatus("VALID") }
+end
+
+rule "RF eligibility"
+    ruleflow-group "rf-eligibility"
+when
+    Customer( $n : name, score >= 650 )
+    $l : Loan( name == $n, status == "VALID" )
+then
+    modify( $l ) { setStatus("ELIGIBLE") }
+end
+
+rule "RF pricing"
+    ruleflow-group "rf-pricing"
+when
+    Customer( $n : name, $s : score )
+    $l : Loan( name == $n, status == "ELIGIBLE", rate == 0 )
+then
+    modify( $l ) { setRate( $s >= 750 ? 9.5 : 11.0 ) }
+end
+
+// ---------- D12: activation group (first match wins) ----------
+rule "Offer premium card"
+    agenda-group "offers"
+    activation-group "best-offer"
+    salience 30
+when
+    Customer( $n : name, score >= 780 )
+    $l : Loan( name == $n )
+then
+    modify( $l ) { setOffer("PREMIUM_CARD") }
+end
+
+rule "Offer personal loan"
+    agenda-group "offers"
+    activation-group "best-offer"
+    salience 20
+when
+    Customer( $n : name, score >= 700 )
+    $l : Loan( name == $n )
+then
+    modify( $l ) { setOffer("PERSONAL_LOAN") }
+end
+
+rule "Offer savings"
+    agenda-group "offers"
+    activation-group "best-offer"
+    salience 10
+when
+    $l : Loan()
+then
+    modify( $l ) { setOffer("SAVINGS") }
+end

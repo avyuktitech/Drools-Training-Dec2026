@@ -1,0 +1,24 @@
+package rules.basic;
+import com.demo.Customer;
+
+rule "Upgrade to GOLD"
+when
+    $c : Customer( score >= 750, segment != "GOLD" )
+then
+    System.out.println("  -> upgrade " + $c.getName());
+    modify( $c ) { setSegment("GOLD") }
+end
+
+rule "Risky customer"
+when
+    $c : Customer( score < 600 )
+then
+    System.out.println("  -> RISKY " + $c.getName());
+end
+
+rule "No risky customers"
+when
+    not Customer( score < 600 )
+then
+    System.out.println("  -> portfolio clean");
+end

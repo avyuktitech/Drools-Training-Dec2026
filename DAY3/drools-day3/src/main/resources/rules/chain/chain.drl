@@ -1,0 +1,89 @@
+package rules.chain; 
+import com.demo.Customer;
+ 
+// intermediate facts, declared directly in DRL 
+declare IncomeBand
+    name : String @key
+    band : String
+end
+ 
+declare CreditLimit
+    name  : String @key
+    limit : int
+end
+ 
+declare Offer
+    name    : String @key
+    product : String
+end
+ 
+// ---- link 1: Customer -> IncomeBand ----
+rule "C1 Income band HIGH"
+when
+    $c : Customer( income >= 100000 )
+then
+    insert( new IncomeBand( $c.getName(), "HIGH" ) );
+end
+ 
+rule "C1 Income band MEDIUM"
+when
+    $c : Customer( income >= 50000, income < 100000 )
+then
+    insert( new IncomeBand( $c.getName(), "MEDIUM" ) );
+end
+ 
+rule "C1 Income band LOW"
+when
+    $c : Customer( income < 50000 )
+then
+    insert( new IncomeBand( $c.getName(), "LOW" ) );
+end
+ 
+// ---- link 2: IncomeBand + Customer -> CreditLimit ----
+rule "C2 Limit for HIGH band"
+when
+    IncomeBand( $n : name, band == "HIGH" )
+    Customer( name == $n, score >= 750 )
+then
+    insert( new CreditLimit( $n, 500000 ) );
+end
+ 
+rule "C2 Limit for MEDIUM band"
+when
+    IncomeBand( $n : name, band == "MEDIUM" )
+    Customer( name == $n, score >= 700 )
+then
+    insert( new CreditLimit( $n, 200000 ) );
+end
+ 
+// ---- link 3: CreditLimit -> Offer ----
+rule "C3 Premium card offer"
+when
+    CreditLimit( $n : name, limit >= 300000 )
+then
+    insert( new Offer( $n, "PREMIUM_CARD" ) );
+end
+ 
+rule "C3 Classic card offer"
+when
+    CreditLimit( $n : name, limit < 300000 )
+then
+    insert( new Offer( $n, "CLASSIC_CARD" ) );
+end
+ 
+// ---- link 4: Offer -> action ----
+rule "C4 Notify customer"
+when
+    Offer( $n : name, $p : product )
+then
+    System.out.println("      >> send " + $p + " offer to " + $n);
+end
+ 
+// queries let Java read declared-type facts
+query "allOffers"
+    $o : Offer()
+end
+ 
+query "bandsFor" (String n)
+    $b : IncomeBand( name == n )
+end
