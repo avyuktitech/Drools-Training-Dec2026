@@ -1,0 +1,125 @@
+package training;
+
+import com.training.bank.model.Customer;
+
+// ---------------------------------------------------------------
+// RULES COOKBOOK - one idea per rule (answer key for Lab 2)
+// ---------------------------------------------------------------
+
+// ---- age (comparison and range) ----
+rule "C01 Minor"
+when $c : Customer( age < 18 )
+then System.out.println("  C01 " + $c.getName() + " is a minor");
+end
+
+rule "C02 Working age"            // range shortcut: age >= 18 && < 60
+when $c : Customer( age >= 18 && < 60 )
+then System.out.println("  C02 " + $c.getName() + " is working age");
+end
+
+rule "C03 Senior"
+when $c : Customer( age >= 60 )
+then System.out.println("  C03 " + $c.getName() + " is a senior citizen");
+end
+
+// ---- income ----
+rule "C04 Low income"
+when $c : Customer( monthlyIncome < 25000 )
+then System.out.println("  C04 " + $c.getName() + " has low income");
+end
+
+rule "C05 High income"
+when $c : Customer( monthlyIncome >= 100000 )
+then System.out.println("  C05 " + $c.getName() + " has high income");
+end
+
+// ---- credit score bands ----
+rule "C06 Poor credit"
+when $c : Customer( creditScore < 600 )
+then System.out.println("  C06 " + $c.getName() + " credit: POOR");
+end
+
+rule "C07 Fair credit"
+when $c : Customer( creditScore >= 600 && < 700 )
+then System.out.println("  C07 " + $c.getName() + " credit: FAIR");
+end
+
+rule "C08 Good credit"
+when $c : Customer( creditScore >= 700 && < 750 )
+then System.out.println("  C08 " + $c.getName() + " credit: GOOD");
+end
+
+rule "C09 Prime credit"
+when $c : Customer( creditScore >= 750 )
+then System.out.println("  C09 " + $c.getName() + " credit: PRIME");
+end
+
+// ---- operators ----
+rule "C10 Supported country (in)"
+when $c : Customer( country in ("IN", "US", "UK") )
+then System.out.println("  C10 " + $c.getName() + " is in a supported country (" + $c.getCountry() + ")");
+end
+
+rule "C11 Unsupported country (not in)"
+when $c : Customer( country not in ("IN", "US", "UK") )
+then System.out.println("  C11 " + $c.getName() + " is in an unsupported country (" + $c.getCountry() + ")");
+end
+
+rule "C12 Name starts with A (matches)"
+when $c : Customer( name matches "A.*" )
+then System.out.println("  C12 " + $c.getName() + " starts with A");
+end
+
+rule "C13 VIP tag (contains)"
+when $c : Customer( tags contains "VIP" )
+then System.out.println("  C13 " + $c.getName() + " is tagged VIP");
+end
+
+rule "C14 Adult without KYC (multiple constraints)"
+when $c : Customer( age >= 18, kycVerified == false )
+then System.out.println("  C14 " + $c.getName() + " is an adult without KYC");
+end
+
+// ---- exists / not ----
+rule "C15 Somebody has no KYC (exists)"
+when exists Customer( kycVerified == false )
+then System.out.println("  C15 at least one customer is not KYC verified (prints once)");
+end
+
+rule "C16 Nobody is a senior (not)"
+when not Customer( age >= 60 )
+then System.out.println("  C16 there is no senior citizen in the batch");
+end
+
+// ---- salience: higher number runs first ----
+rule "C17 Runs first"
+    salience 100
+when $c : Customer( name == "Asha" )
+then System.out.println("  C17 salience 100 runs BEFORE C18 (for Asha)");
+end
+
+rule "C18 Runs second"
+    salience 10
+when $c : Customer( name == "Asha" )
+then System.out.println("  C18 salience 10 runs after C17 (for Asha)");
+end
+
+// ---- declared type + chaining (Demo D5) ----
+declare PromoOffer
+    customerName : String
+    discount     : double
+end
+
+rule "C19 Create promo for prime credit"
+when $c : Customer( creditScore >= 750 )
+then
+    PromoOffer p = new PromoOffer();
+    p.setCustomerName($c.getName());
+    p.setDiscount(10.0);
+    insert(p);
+end
+
+rule "C20 Show promo (fires because C19 inserted a new fact)"
+when $p : PromoOffer()
+then System.out.println("  C20 promo for " + $p.getCustomerName() + ": " + $p.getDiscount() + "% off");
+end

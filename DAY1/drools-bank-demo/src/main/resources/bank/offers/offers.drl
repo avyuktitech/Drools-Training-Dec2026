@@ -1,0 +1,63 @@
+package bank.offers;
+
+import com.training.bank.model.Account;
+import com.training.bank.model.Customer;
+import com.training.bank.model.Offer;
+
+// ---------------------------------------------------------------
+// Customer segmentation and offers
+//   Segment rules sum the customer's balances with "accumulate".
+//   Offer rules use "not" so the same offer is never created twice.
+// ---------------------------------------------------------------
+
+rule "O1 Segment: PRIVATE (total balance 50 lakh or more)"
+when
+    $c : Customer( $id : id, segment != "PRIVATE" )
+    Number( doubleValue >= 5000000 ) from accumulate(
+        Account( customerId == $id, $b : balance ),
+        sum($b) )
+then
+    modify($c){ setSegment("PRIVATE") };
+end
+
+rule "O2 Segment: PREMIUM (total balance 10 lakh to 50 lakh)"
+when
+    $c : Customer( $id : id, segment == "STANDARD" )
+    Number( doubleValue >= 1000000, doubleValue < 5000000 ) from accumulate(
+        Account( customerId == $id, $b : balance ),
+        sum($b) )
+then
+    modify($c){ setSegment("PREMIUM") };
+end
+
+rule "O3 Offer: processing fee waiver"
+when
+    Customer( $id : id, segment in ("PREMIUM", "PRIVATE") )
+    not Offer( customerId == $id, code == "FEE_WAIVER" )
+then
+    insert(new Offer($id, "FEE_WAIVER", "Zero processing fee on all loans"));
+end
+
+rule "O4 Offer: relationship manager"
+when
+    Customer( $id : id, segment == "PRIVATE" )
+    not Offer( customerId == $id, code == "REL_MANAGER" )
+then
+    insert(new Offer($id, "REL_MANAGER", "Dedicated relationship manager"));
+end
+
+rule "O5 Offer: student saver account"
+when
+    Customer( $id : id, age < 25 )
+    not Offer( customerId == $id, code == "STUDENT_SAVER" )
+then
+    insert(new Offer($id, "STUDENT_SAVER", "Zero-balance student savings account"));
+end
+
+rule "O6 Offer: credit card pre-approval"
+when
+    Customer( $id : id, kycVerified == true, creditScore >= 750, segment != "STANDARD" )
+    not Offer( customerId == $id, code == "CARD_PREAPPROVED" )
+then
+    insert(new Offer($id, "CARD_PREAPPROVED", "Pre-approved premium credit card"));
+end

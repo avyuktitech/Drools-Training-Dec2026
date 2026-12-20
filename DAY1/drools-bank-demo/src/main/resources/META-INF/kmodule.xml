@@ -1,0 +1,17 @@
+<kmodule xmlns="http://www.drools.org/xsd/kmodule">
+  <kbase name="loanKB" packages="bank.loan">
+    <ksession name="loan-session"/>
+  </kbase>
+  <kbase name="txnKB" packages="bank.txn">
+    <ksession name="txn-session"/>
+  </kbase>
+  <kbase name="fraudKB" packages="bank.fraud">
+    <ksession name="fraud-session"/>
+  </kbase>
+  <kbase name="offerKB" packages="bank.offers">
+    <ksession name="offer-session"/>
+  </kbase>
+  <kbase name="cookbookKB" packages="training">
+    <ksession name="cookbook-session"/>
+  </kbase>
+</kmodule>

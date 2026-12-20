@@ -1,0 +1,149 @@
+package rules.bonus;
+
+import com.hr.Employee;
+import com.hr.Bonus;
+
+// ================= STAGE 1: ELIGIBILITY =================
+// Rejection rules have higher salience, so they run before "Eligible"
+
+rule "Not eligible - notice period"
+    agenda-group "eligibility"
+    salience 100
+when
+    Employee( $id : id, status == "NOTICE" )
+    $b : Bonus( empId == $id, status == "NEW" )
+then
+    modify( $b ) { setStatus("NOT_ELIGIBLE"), getNotes().add("On notice period") }
+end
+
+rule "Not eligible - under 1 year"
+    agenda-group "eligibility"
+    salience 90
+when
+    Employee( $id : id, years < 1 )
+    $b : Bonus( empId == $id, status == "NEW" )
+then
+    modify( $b ) { setStatus("NOT_ELIGIBLE"), getNotes().add("Less than 1 year") }
+end
+
+rule "Not eligible - low rating"
+    agenda-group "eligibility"
+    salience 80
+when
+    Employee( $id : id, rating < 2 )
+    $b : Bonus( empId == $id, status == "NEW" )
+then
+    modify( $b ) { setStatus("NOT_ELIGIBLE"), getNotes().add("Rating below 2") }
+end
+
+rule "Eligible"
+    agenda-group "eligibility"
+    salience 0
+when
+    $b : Bonus( status == "NEW" )
+then
+    modify( $b ) { setStatus("ELIGIBLE") }
+end
+
+// ================= STAGE 2: CALCULATION =================
+
+rule "Base bonus - rating 5"
+    agenda-group "calculation"
+    salience 100
+when
+    Employee( $id : id, rating == 5 )
+    $b : Bonus( empId == $id, status == "ELIGIBLE", pct == 0 )
+then
+    modify( $b ) { setPct(20), getNotes().add("Rating 5: 20%") }
+end
+
+rule "Base bonus - rating 4"
+    agenda-group "calculation"
+    salience 100
+when
+    Employee( $id : id, rating == 4 )
+    $b : Bonus( empId == $id, status == "ELIGIBLE", pct == 0 )
+then
+    modify( $b ) { setPct(15), getNotes().add("Rating 4: 15%") }
+end
+
+rule "Base bonus - rating 3"
+    agenda-group "calculation"
+    salience 100
+when
+    Employee( $id : id, rating == 3 )
+    $b : Bonus( empId == $id, status == "ELIGIBLE", pct == 0 )
+then
+    modify( $b ) { setPct(10), getNotes().add("Rating 3: 10%") }
+end
+
+rule "Base bonus - rating 2"
+    agenda-group "calculation"
+    salience 100
+when
+    Employee( $id : id, rating == 2 )
+    $b : Bonus( empId == $id, status == "ELIGIBLE", pct == 0 )
+then
+    modify( $b ) { setPct(5), getNotes().add("Rating 2: 5%") }
+end
+
+rule "Long service +5%"
+    agenda-group "calculation"
+    salience 50
+when
+    Employee( $id : id, years >= 5 )
+    $b : Bonus( empId == $id, status == "ELIGIBLE", pct > 0,
+                notes not contains "Long service +5%" )
+then
+    modify( $b ) { setPct( $b.getPct() + 5 ), getNotes().add("Long service +5%") }
+end
+
+rule "Sales incentive +3%"
+    agenda-group "calculation"
+    salience 50
+when
+    Employee( $id : id, dept == "SALES" )
+    $b : Bonus( empId == $id, status == "ELIGIBLE", pct > 0,
+                notes not contains "Sales +3%" )
+then
+    modify( $b ) { setPct( $b.getPct() + 3 ), getNotes().add("Sales +3%") }
+end
+
+rule "Cap at 25%"
+    agenda-group "calculation"
+    salience 10
+when
+    $b : Bonus( status == "ELIGIBLE", pct > 25 )
+then
+    modify( $b ) { setPct(25), getNotes().add("Capped at 25%") }
+end
+
+// ================= STAGE 3: APPROVAL =================
+
+rule "Calculate amount"
+    agenda-group "approval"
+    salience 100
+when
+    Employee( $id : id, $sal : salary )
+    $b : Bonus( empId == $id, status == "ELIGIBLE", amount == 0 )
+then
+    modify( $b ) { setAmount( $sal * $b.getPct() / 100 ) }
+end
+
+rule "Needs HR approval"
+    agenda-group "approval"
+    salience 50
+when
+    $b : Bonus( status == "ELIGIBLE", amount > 300000, approval == null )
+then
+    modify( $b ) { setApproval("HR_APPROVAL") }
+end
+
+rule "Auto approved"
+    agenda-group "approval"
+    salience 50
+when
+    $b : Bonus( status == "ELIGIBLE", amount > 0, amount <= 300000, approval == null )
+then
+    modify( $b ) { setApproval("AUTO") }
+end

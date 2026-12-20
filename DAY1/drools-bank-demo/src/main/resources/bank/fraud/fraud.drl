@@ -1,0 +1,64 @@
+package bank.fraud;
+
+import com.training.bank.model.Account;
+import com.training.bank.model.Alert;
+import com.training.bank.model.Transaction;
+
+// ---------------------------------------------------------------
+// Fraud / AML monitoring over a batch of transactions
+//   Simple rules create alerts; pattern rules use "accumulate";
+//   the escalation rule reasons over the alerts created by other rules.
+// ---------------------------------------------------------------
+
+rule "F1 High value withdrawal"
+when
+    Transaction( type == "WITHDRAW", amount >= 100000, $id : id, $n : accountNo, $amt : amount )
+then
+    insert(new Alert("HIGH", "HIGH_VALUE", $n, "Withdrawal of " + $amt + " (" + $id + ")"));
+end
+
+rule "F2 Transaction outside home country"
+when
+    Account( $n : accountNo, $home : homeCountry )
+    Transaction( accountNo == $n, country != $home, $id : id, $c : country )
+then
+    insert(new Alert("MEDIUM", "FOREIGN", $n, "Transaction " + $id + " from " + $c + " (home is " + $home + ")"));
+end
+
+rule "F3 Large withdrawal at night"
+when
+    Transaction( type == "WITHDRAW", hour >= 0 && < 5, amount > 20000, $id : id, $n : accountNo, $h : hour )
+then
+    insert(new Alert("MEDIUM", "NIGHT", $n, "Large withdrawal at " + $h + ":00 (" + $id + ")"));
+end
+
+rule "F4 Rapid withdrawals (3 or more)"
+when
+    Account( $n : accountNo )
+    Number( intValue >= 3 ) from accumulate(
+        Transaction( accountNo == $n, type == "WITHDRAW" ),
+        count(1) )
+then
+    insert(new Alert("HIGH", "RAPID", $n, "3 or more withdrawals in the batch"));
+end
+
+rule "F5 Structuring: repeated amounts just below 50,000"
+when
+    Account( $n : accountNo )
+    Number( intValue >= 2 ) from accumulate(
+        Transaction( accountNo == $n, type == "WITHDRAW", amount >= 45000 && < 50000 ),
+        count(1) )
+then
+    insert(new Alert("HIGH", "STRUCTURING", $n, "Several withdrawals just below the 50,000 KYC threshold"));
+end
+
+rule "F6 Escalate: two HIGH alerts freeze the account"
+when
+    $a : Account( $n : accountNo, status != "FROZEN" )
+    Number( intValue >= 2 ) from accumulate(
+        Alert( accountNo == $n, severity == "HIGH" ),
+        count(1) )
+then
+    modify($a){ setStatus("FROZEN") };
+    insert(new Alert("CRITICAL", "ACCOUNT_FROZEN", $n, "Account frozen automatically; refer to compliance"));
+end
