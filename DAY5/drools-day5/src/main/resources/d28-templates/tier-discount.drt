@@ -1,0 +1,16 @@
+template header
+tier
+minAmount
+maxAmount
+percent
+
+package d28;
+
+template "tier discount"
+rule "Tier discount @{row.rowNumber} - @{tier} from @{minAmount}"
+when
+    $p : Purchase( tier == "@{tier}", amount >= @{minAmount}, amount < @{maxAmount} )
+then
+    insert( new Discount( $p.getCustomerId(), @{percent}, "@{tier} slab from @{minAmount}" ) );
+end
+end template

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kmodule xmlns="http://www.drools.org/xsd/kmodule">
+  <kbase name="d27KBase" packages="d27"/>
+  <kbase name="d29KBase" packages="d29">
+    <ksession name="d29Session"/>
+  </kbase>
+  <kbase name="d30KBase" packages="d30">
+    <ksession name="d30Session"/>
+  </kbase>
+  <kbase name="lab15KBase" packages="lab15">
+    <ksession name="lab15Session"/>
+  </kbase>
+  <kbase name="d31KBase" packages="d31">
+    <ksession name="d31Session"/>
+  </kbase>
+    <kbase name="telecomKBase" packages="telecom">
+    <ksession name="telecomSession"/>
+  </kbase>
+  
+</kmodule>

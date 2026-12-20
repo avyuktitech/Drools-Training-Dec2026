@@ -1,0 +1,10 @@
+package rules;
+import com.training.drools.model.Message;
+
+rule "Hello Drools"
+when 
+    $m : Message( type == "HELLO" )
+then
+    System.out.println("Rule fired: " + $m.getText());
+end
+

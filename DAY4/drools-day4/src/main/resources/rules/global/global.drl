@@ -1,0 +1,28 @@
+package rules.global;
+ 
+import com.demo.Order;
+import com.demo.NotificationService;
+ 
+// globals: objects handed in from Java, NOT facts
+global NotificationService notifier;   // a service
+global java.util.List auditLog;        // a result collector
+global org.slf4j.Logger log;           // a logger
+ 
+rule "G1 Notify customer on big order"
+when
+    $o : Order( amount >= 50000, appliedRule == null )
+then
+    modify( $o ) { setAppliedRule("NOTIFIED") }
+    notifier.send( $o.getCustomerName(),
+                   "Order " + $o.getId() + " qualifies for priority delivery" );
+    auditLog.add( "G1 notified " + $o.getId() );
+    log.info( "Big order {} notified", $o.getId() );
+end
+ 
+rule "G2 Audit every order"
+    salience -100
+when
+    $o : Order()
+then
+    auditLog.add( "G2 audited " + $o.getId() );
+end

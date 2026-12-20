@@ -1,0 +1,47 @@
+package rules.func;
+ 
+import com.demo.Customer;
+import com.demo.LoanApplication;
+import function com.demo.Utils.inr;      // reuse a plain Java static method
+ 
+// ---------- DRL functions: reusable calculations ----------
+ 
+function double calcEmi(double principal, double annualRate, int months) {
+    double r = annualRate / 12 / 100;
+    double f = Math.pow(1 + r, months);                 // (1 + r)^months 
+    return Math.round(principal * r * f / (f - 1));
+}
+ 
+function String scoreBand(int score) {
+    if (score >= 750) return "A";
+    if (score >= 700) return "B";
+    if (score >= 650) return "C";
+    return "D";
+}
+ 
+// ---------- rules that call the functions ----------
+ 
+rule "F1 Calculate EMI"
+when
+    $l : LoanApplication( emi == 0 )
+then
+    modify( $l ) { setEmi( calcEmi( $l.getAmount(), $l.getRate(), $l.getTenureMonths() ) ) }
+end
+ 
+rule "F2 Assign score band"
+when
+    Customer( $n : name, $s : score )
+    $l : LoanApplication( applicantName == $n, band == null )
+then
+    modify( $l ) { setBand( scoreBand( $s ) ) }
+end
+ 
+rule "F3 Affordability check"
+when
+    Customer( $n : name, $inc : income )
+    $l : LoanApplication( applicantName == $n, emi > 0, band != null )
+then
+    String verdict = $l.getEmi() <= $inc * 0.5 ? "AFFORDABLE" : "TOO HIGH";
+    System.out.println("      " + $l.getId() + " " + $n + ": EMI " + inr( $l.getEmi() )
+            + " vs income " + inr( $inc ) + " -> " + verdict + ", band " + $l.getBand());
+end

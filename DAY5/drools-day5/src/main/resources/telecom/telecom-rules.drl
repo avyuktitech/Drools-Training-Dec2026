@@ -1,0 +1,50 @@
+package telecom;
+
+import com.avyukti.drools.model.TelecomCustomer;
+import com.avyukti.drools.model.Recharge;
+
+rule "Block overdue customer"
+    salience 100
+when
+    $c : TelecomCustomer( status == "ACTIVE", overdueDays > 30 )
+then
+    modify( $c ) { setStatus( "BLOCKED" ) }
+    System.out.println("[BLOCK]    " + $c.getName() + " - bill overdue " + $c.getOverdueDays() + " days");
+end
+
+rule "Data usage alert"
+    salience 50
+when
+    $c : TelecomCustomer( status == "ACTIVE", dataUsedGb >= dataLimitGb * 0.8 )
+then
+    System.out.println("[DATA]     " + $c.getName() + " - used " + $c.getDataUsedGb()
+                       + " of " + $c.getDataLimitGb() + " GB, suggest a data pack");
+end
+
+rule "Loyalty discount"
+    salience 40
+when
+    $c : TelecomCustomer( status == "ACTIVE", years >= 5 )
+then
+    System.out.println("[LOYALTY]  " + $c.getName() + " - 10% discount for " + $c.getYears() + " years");
+end
+
+rule "Recharge cashback"
+    salience 30
+when
+    $c : TelecomCustomer( status == "ACTIVE", $id : id )
+    accumulate( Recharge( customerId == $id, $amt : amount );
+                $total : sum( $amt );
+                $total >= 1000 )
+then
+    System.out.println("[CASHBACK] " + $c.getName() + " - recharged " + $total + ", gets Rs 50");
+end
+
+rule "Win-back offer"
+    salience 20
+when
+    $c : TelecomCustomer( status == "ACTIVE", type == "PREPAID", $id : id )
+    not Recharge( customerId == $id )
+then
+    System.out.println("[WINBACK]  " + $c.getName() + " - no recharge, send comeback offer");
+end

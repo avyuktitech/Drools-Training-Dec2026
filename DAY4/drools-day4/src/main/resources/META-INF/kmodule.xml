@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kmodule xmlns="http://www.drools.org/xsd/kmodule">
+  <kbase name="dtableKB"  packages="rules.dtable">  <ksession name="dtableSession"/>  </kbase>
+  <kbase name="funcKB"    packages="rules.func">    <ksession name="funcSession"/>    </kbase>
+  <kbase name="queryKB"   packages="rules.query">   <ksession name="querySession"/>   </kbase>
+  <kbase name="globalKB"  packages="rules.global">  <ksession name="globalSession"/>  </kbase>
+  <kbase name="inheritKB" packages="rules.inherit"> <ksession name="inheritSession"/> </kbase>
+</kmodule>

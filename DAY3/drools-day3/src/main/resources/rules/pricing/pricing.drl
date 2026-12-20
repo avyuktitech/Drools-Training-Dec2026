@@ -1,0 +1,130 @@
+package rules.pricing;
+import com.demo.Customer;
+import com.demo.Account;
+import com.demo.LoanApplication;
+ 
+declare RelationshipCustomer
+    name : String @key
+end
+ 
+// ==================== STAGE 1: validation ====================
+rule "P-V1 Invalid amount or tenure"
+    agenda-group "validation"
+    salience 10
+when
+    $l : LoanApplication( status == "NEW",
+                          amount <= 0 || tenureMonths < 12 || tenureMonths > 360 )
+then
+    modify( $l ) { setStatus("INVALID"), getNotes().add("Amount/tenure out of range") }
+end
+ 
+rule "P-V2 Valid"
+    agenda-group "validation"
+when
+    $l : LoanApplication( status == "NEW" )
+then
+    modify( $l ) { setStatus("VALID") }
+end
+ 
+// ==================== STAGE 2: pricing ====================
+rule "P-P1 Reject low score"
+    agenda-group "pricing"
+    salience 100
+when
+    Customer( $n : name, score < 650 )
+    $l : LoanApplication( applicantName == $n, status == "VALID" )
+then
+    modify( $l ) { setStatus("REJECTED"), getNotes().add("Score below 650") }
+end
+ 
+rule "P-P2 Base rate 9.0 (score 750+)"
+    agenda-group "pricing"
+when
+    Customer( $n : name, score >= 750 )
+    $l : LoanApplication( applicantName == $n, status == "VALID" )
+then
+    modify( $l ) { setBaseRate(9.0), setStatus("PRICED") }
+end
+ 
+rule "P-P3 Base rate 10.0 (score 700-749)"
+    agenda-group "pricing"
+when
+    Customer( $n : name, score >= 700, score < 750 )
+    $l : LoanApplication( applicantName == $n, status == "VALID" )
+then
+    modify( $l ) { setBaseRate(10.0), setStatus("PRICED") }
+end
+ 
+rule "P-P4 Base rate 11.5 (score 650-699)"
+    agenda-group "pricing"
+when
+    Customer( $n : name, score >= 650, score < 700 )
+    $l : LoanApplication( applicantName == $n, status == "VALID" )
+then
+    modify( $l ) { setBaseRate(11.5), setStatus("PRICED") }
+end
+ 
+rule "P-P5 Long tenure premium"            // chained: needs PRICED from P2-P4
+    agenda-group "pricing"
+    salience -10
+when
+    $l : LoanApplication( status == "PRICED", tenureMonths > 240, premium == 0 )
+then
+    modify( $l ) { setPremium(0.5), getNotes().add("Tenure over 20 years +0.5") }
+end
+ 
+// ==================== STAGE 3: discount ====================
+rule "P-D1 Relationship customer (logical)"
+    agenda-group "discount"
+    salience 100
+when
+    Customer( $n : name )
+    Number( doubleValue >= 500000 )
+        from accumulate( Account( ownerName == $n, type != "LOAN", $b : balance ), sum( $b ) )
+then
+    insertLogical( new RelationshipCustomer( $n ) );
+end
+ 
+rule "P-D2 Relationship discount"
+    agenda-group "discount"
+    salience 50
+when
+    RelationshipCustomer( $n : name )
+    $l : LoanApplication( applicantName == $n, status == "PRICED",
+                          notes not contains "REL_DISCOUNT" )
+then
+    modify( $l ) { setDiscount( $l.getDiscount() + 0.25 ), getNotes().add("REL_DISCOUNT") }
+end
+ 
+rule "P-D3 Gold segment discount"
+    agenda-group "discount"
+    salience 50
+when
+    Customer( $n : name, segment == "GOLD" )
+    $l : LoanApplication( applicantName == $n, status == "PRICED",
+                          notes not contains "GOLD_DISCOUNT" )
+then
+    modify( $l ) { setDiscount( $l.getDiscount() + 0.25 ), getNotes().add("GOLD_DISCOUNT") }
+end
+ 
+rule "P-D4 Cap total discount at 0.40"
+    agenda-group "discount"
+    salience -100
+when
+    $l : LoanApplication( status == "PRICED", discount > 0.40 )
+then
+    modify( $l ) { setDiscount(0.40), getNotes().add("Discount capped at 0.40") }
+end
+ 
+// ==================== STAGE 4: final ====================
+rule "P-F1 Final rate and EMI"
+    agenda-group "final"
+when
+    $l : LoanApplication( status == "PRICED" )
+then
+    double rate = $l.getBaseRate() + $l.getPremium() - $l.getDiscount();
+    double r = rate / 12 / 100;
+    int n = $l.getTenureMonths();
+    double emi = $l.getAmount() * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1);
+    modify( $l ) { setFinalRate( rate ), setEmi( Math.round(emi) ), setStatus("OFFERED") }
+end

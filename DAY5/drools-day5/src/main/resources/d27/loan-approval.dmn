@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<dmn:definitions xmlns:dmn="https://www.omg.org/spec/DMN/20191111/MODEL/"
+    xmlns:feel="https://www.omg.org/spec/DMN/20191111/FEEL/"
+    xmlns="https://avyukti.com/dmn/loan-approval"
+    id="_loan_approval" name="Loan Approval"
+    namespace="https://avyukti.com/dmn/loan-approval"
+    typeLanguage="https://www.omg.org/spec/DMN/20191111/FEEL/">
+
+  <dmn:itemDefinition name="tEmployment">
+    <dmn:typeRef>string</dmn:typeRef>
+    <dmn:allowedValues><dmn:text>"SALARIED", "SELF_EMPLOYED"</dmn:text></dmn:allowedValues>
+  </dmn:itemDefinition>
+  <dmn:itemDefinition name="tApplicant">
+    <dmn:itemComponent name="Age"><dmn:typeRef>number</dmn:typeRef></dmn:itemComponent>
+    <dmn:itemComponent name="Monthly Income"><dmn:typeRef>number</dmn:typeRef></dmn:itemComponent>
+    <dmn:itemComponent name="Existing EMI"><dmn:typeRef>number</dmn:typeRef></dmn:itemComponent>
+    <dmn:itemComponent name="Employment Type"><dmn:typeRef>tEmployment</dmn:typeRef></dmn:itemComponent>
+  </dmn:itemDefinition>
+
+  <dmn:inputData id="_applicant" name="Applicant">
+    <dmn:variable name="Applicant" typeRef="tApplicant"/>
+  </dmn:inputData>
+
+  <dmn:inputData id="_requested_emi" name="Requested EMI">
+    <dmn:variable name="Requested EMI" typeRef="number"/>
+  </dmn:inputData>
+
+  <dmn:decision id="_emi_ratio" name="EMI Ratio">
+    <dmn:variable name="EMI Ratio" typeRef="number"/>
+    <dmn:informationRequirement id="_req1">
+      <dmn:requiredInput href="#_applicant"/>
+    </dmn:informationRequirement>
+    <dmn:informationRequirement id="_req2">
+      <dmn:requiredInput href="#_requested_emi"/>
+    </dmn:informationRequirement>
+    <dmn:literalExpression>
+      <dmn:text>(Applicant.Existing EMI + Requested EMI) / Applicant.Monthly Income</dmn:text>
+    </dmn:literalExpression>
+  </dmn:decision>
+
+  <dmn:decision id="_risk_grade" name="Risk Grade">
+    <dmn:variable name="Risk Grade" typeRef="string"/>
+    <dmn:informationRequirement id="_req3">
+      <dmn:requiredInput href="#_applicant"/>
+    </dmn:informationRequirement>
+    <dmn:informationRequirement id="_req4">
+      <dmn:requiredDecision href="#_emi_ratio"/>
+    </dmn:informationRequirement>
+    <dmn:decisionTable hitPolicy="UNIQUE">
+      <dmn:input>
+        <dmn:inputExpression typeRef="number"><dmn:text>Applicant.Age</dmn:text></dmn:inputExpression>
+      </dmn:input>
+      <dmn:input>
+        <dmn:inputExpression typeRef="number"><dmn:text>EMI Ratio</dmn:text></dmn:inputExpression>
+      </dmn:input>
+      <dmn:output/>
+      <dmn:rule>
+        <dmn:inputEntry><dmn:text>[21..60]</dmn:text></dmn:inputEntry>
+        <dmn:inputEntry><dmn:text>&lt; 0.3</dmn:text></dmn:inputEntry>
+        <dmn:outputEntry><dmn:text>"LOW"</dmn:text></dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule>
+        <dmn:inputEntry><dmn:text>[21..60]</dmn:text></dmn:inputEntry>
+        <dmn:inputEntry><dmn:text>[0.3..0.5]</dmn:text></dmn:inputEntry>
+        <dmn:outputEntry><dmn:text>"MEDIUM"</dmn:text></dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule>
+        <dmn:inputEntry><dmn:text>[21..60]</dmn:text></dmn:inputEntry>
+        <dmn:inputEntry><dmn:text>&gt; 0.5</dmn:text></dmn:inputEntry>
+        <dmn:outputEntry><dmn:text>"HIGH"</dmn:text></dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule>
+        <dmn:inputEntry><dmn:text>&lt; 21, &gt; 60</dmn:text></dmn:inputEntry>
+        <dmn:inputEntry><dmn:text>-</dmn:text></dmn:inputEntry>
+        <dmn:outputEntry><dmn:text>"HIGH"</dmn:text></dmn:outputEntry>
+      </dmn:rule>
+    </dmn:decisionTable>
+  </dmn:decision>
+
+  <dmn:decision id="_loan_decision" name="Loan Decision">
+    <dmn:variable name="Loan Decision" typeRef="string"/>
+    <dmn:informationRequirement id="_req5">
+      <dmn:requiredInput href="#_applicant"/>
+    </dmn:informationRequirement>
+    <dmn:informationRequirement id="_req6">
+      <dmn:requiredDecision href="#_risk_grade"/>
+    </dmn:informationRequirement>
+    <dmn:decisionTable hitPolicy="UNIQUE">
+      <dmn:input>
+        <dmn:inputExpression typeRef="string"><dmn:text>Risk Grade</dmn:text></dmn:inputExpression>
+      </dmn:input>
+      <dmn:input>
+        <dmn:inputExpression typeRef="tEmployment"><dmn:text>Applicant.Employment Type</dmn:text></dmn:inputExpression>
+      </dmn:input>
+      <dmn:output/>
+      <dmn:rule>
+        <dmn:inputEntry><dmn:text>"LOW"</dmn:text></dmn:inputEntry>
+        <dmn:inputEntry><dmn:text>-</dmn:text></dmn:inputEntry>
+        <dmn:outputEntry><dmn:text>"APPROVED"</dmn:text></dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule>
+        <dmn:inputEntry><dmn:text>"MEDIUM"</dmn:text></dmn:inputEntry>
+        <dmn:inputEntry><dmn:text>"SALARIED"</dmn:text></dmn:inputEntry>
+        <dmn:outputEntry><dmn:text>"APPROVED"</dmn:text></dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule>
+        <dmn:inputEntry><dmn:text>"MEDIUM"</dmn:text></dmn:inputEntry>
+        <dmn:inputEntry><dmn:text>"SELF_EMPLOYED"</dmn:text></dmn:inputEntry>
+        <dmn:outputEntry><dmn:text>"REFER"</dmn:text></dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule>
+        <dmn:inputEntry><dmn:text>"HIGH"</dmn:text></dmn:inputEntry>
+        <dmn:inputEntry><dmn:text>-</dmn:text></dmn:inputEntry>
+        <dmn:outputEntry><dmn:text>"REJECTED"</dmn:text></dmn:outputEntry>
+      </dmn:rule>
+    </dmn:decisionTable>
+  </dmn:decision>
+</dmn:definitions>

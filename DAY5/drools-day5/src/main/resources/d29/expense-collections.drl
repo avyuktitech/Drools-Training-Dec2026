@@ -1,0 +1,52 @@
+package d29;
+
+import com.avyukti.drools.model.Claim;
+import com.avyukti.drools.model.ExpenseItem;
+import java.util.ArrayList;
+
+// 1. from: reach inside the claim, one activation per matching item
+rule "D29-1 High value item"
+    salience 40
+when
+    $c : Claim( $id : id )
+    $i : ExpenseItem( amount > 10000 ) from $c.items
+then
+    System.out.println("[from]       " + $id + " high value " + $i.getCategory() + " = " + $i.getAmount());
+end
+
+// 2. collect: matching items gathered into one list
+rule "D29-2 Frequent travel"
+    salience 30
+when
+    $c : Claim( $id : id )
+    $travel : ArrayList( size >= 3 ) from collect( ExpenseItem( category == "TRAVEL" ) from $c.items )
+then
+    System.out.println("[collect]    " + $id + " has " + $travel.size() + " travel items");
+end
+
+// 3. accumulate: several functions in a single pass
+rule "D29-3 Claim summary"
+    salience 20
+when
+    $c : Claim( $id : id )
+    accumulate( ExpenseItem( $amt : amount ) from $c.items;
+                $total : sum( $amt ),
+                $count : count( $amt ),
+                $avg   : average( $amt ),
+                $max   : max( $amt ) )
+then
+    System.out.println("[accumulate] " + $id + " count=" + $count + " total=" + $total
+                       + " avg=" + $avg + " max=" + $max);
+end
+
+// 4. accumulate with a result constraint
+rule "D29-4 Manager approval"
+    salience 10
+when
+    $c : Claim( $id : id )
+    accumulate( ExpenseItem( $amt : amount ) from $c.items;
+                $total : sum( $amt );
+                $total > 25000 )
+then
+    System.out.println("[constraint] " + $id + " total " + $total + " needs manager approval");
+end

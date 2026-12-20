@@ -1,0 +1,34 @@
+package rules.tms;
+import com.demo.Customer;
+ 
+declare GoldBadge
+    name : String @key       // @key = two badges for the same name are equal
+end
+ 
+// justification 1
+rule "T1 Gold by credit score"
+when
+    Customer( $n : name, score >= 750 )
+then
+    insertLogical( new GoldBadge( $n ) );
+end
+ 
+// justification 2 (switch on in step 4)
+rule "T2 Gold by income"
+    enabled false
+when
+    Customer( $n : name, income >= 200000 )
+then
+    insertLogical( new GoldBadge( $n ) );
+end
+ 
+rule "T3 Gold perks"
+when
+    GoldBadge( $n : name )
+then
+    System.out.println("      perks ON for " + $n + " (lounge, fee waiver)");
+end
+ 
+query "goldBadges"
+    $g : GoldBadge()
+end

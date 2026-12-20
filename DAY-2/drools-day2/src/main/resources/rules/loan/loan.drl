@@ -1,0 +1,77 @@
+package rules.loan;
+import com.demo.Customer;
+import com.demo.Loan;
+
+// Rejections run first (high salience)
+rule "Reject - age"
+    salience 100
+when
+    Customer( $n : name, age < 21 || age > 60 )
+    $l : Loan( name == $n, reasons not contains "AGE" )
+then
+    modify( $l ) { getReasons().add("AGE"), setStatus("REJECTED") }
+end
+
+rule "Reject - low score"
+    salience 100
+when
+    Customer( $n : name, score < 650 )
+    $l : Loan( name == $n, reasons not contains "SCORE" )
+then
+    modify( $l ) { getReasons().add("SCORE"), setStatus("REJECTED") }
+end
+
+// Manual review next
+rule "Manual review"
+    salience 50
+when
+    Customer( $n : name, score >= 650, score < 700 )
+    $l : Loan( name == $n, status == "NEW" )
+then
+    modify( $l ) { setStatus("MANUAL_REVIEW") }
+end
+
+// Approve last: only needs status == NEW (no repeated checks)
+rule "Approve"
+    salience 0
+when
+    $l : Loan( status == "NEW" )
+then
+    modify( $l ) { setStatus("APPROVED") }
+end
+
+// D9: three conflicting discounts, salience decides the winner
+rule "Discount 15% big loan"
+    salience -10
+when
+    $l : Loan( status == "APPROVED", amount >= 500000, discount == 0 )
+then
+    modify( $l ) { setDiscount(15) }
+end
+
+rule "Discount 10% gold"
+    salience -20
+when
+    Customer( $n : name, segment == "GOLD" )
+    $l : Loan( name == $n, status == "APPROVED", discount == 0 )
+then
+    modify( $l ) { setDiscount(10) }
+end
+
+rule "Discount 5% festival"
+    salience -30
+when
+    $l : Loan( status == "APPROVED", discount == 0 )
+then
+    modify( $l ) { setDiscount(5) }
+end
+
+// no-loop: modifies its own fact but fires only once
+rule "Loyalty bonus +2"
+    salience -40
+    no-loop true
+when
+    $l : Loan( discount > 0 )
+then
+    modify( $l ) { setDiscount( $l.getDiscount() + 2 ) }
+end

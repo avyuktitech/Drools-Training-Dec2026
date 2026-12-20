@@ -1,0 +1,44 @@
+package rules.order; 
+import com.demo.Customer;
+ 
+rule "O1 Welcome message"            // salience 0 (default)
+when
+    Customer( $n : name )
+then
+    // send welcome mail
+end
+ 
+rule "O2 Validate customer"
+    salience 100
+when
+    Customer( age >= 18 )
+then
+end
+ 
+rule "O3 Score check"
+    salience 50
+when
+    Customer( score >= 700 )
+then
+end
+ 
+rule "O4 Income check"               // same salience as O3, declared after it
+    salience 50
+when
+    Customer( income >= 50000 )
+then
+end
+ 
+rule "O5 Audit trail"
+    salience -100                   // negative = run last
+when
+    Customer()
+then
+end
+ 
+rule "O6 Priority review"
+    salience ( $s / 10 )            // dynamic: Asha 78, Ravi 72
+when
+    Customer( $s : score )
+then
+end

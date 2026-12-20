@@ -1,0 +1,85 @@
+package bank.txn;
+
+import com.training.bank.model.Account;
+import com.training.bank.model.Customer;
+import com.training.bank.model.Transaction;
+
+// ---------------------------------------------------------------
+// Transaction validation and posting
+//   Reject rules have different saliences so the check order is explicit.
+//   Approve is last (salience -10); posting rules then update the account.
+// ---------------------------------------------------------------
+
+rule "T1 Reject: account frozen"
+    salience 50
+when
+    Account( $n : accountNo, status == "FROZEN" )
+    $t : Transaction( accountNo == $n, status == "NEW" )
+then
+    modify($t){ setStatus("REJECTED"), setReason("Account is frozen") };
+end
+
+rule "T2 Reject: insufficient funds"
+    salience 40
+when
+    Account( $n : accountNo, $bal : balance )
+    $t : Transaction( accountNo == $n, type == "WITHDRAW", status == "NEW", amount > $bal )
+then
+    modify($t){ setStatus("REJECTED"), setReason("Insufficient funds") };
+end
+
+rule "T3 Reject: savings minimum balance"
+    salience 30
+when
+    Account( $n : accountNo, type == "SAVINGS", $bal : balance )
+    $t : Transaction( accountNo == $n, type == "WITHDRAW", status == "NEW", amount > ( $bal - 1000 ) )
+then
+    modify($t){ setStatus("REJECTED"), setReason("Savings account must keep a minimum balance of 1,000") };
+end
+
+rule "T4 Reject: daily withdrawal limit"
+    salience 20
+when
+    Account( $n : accountNo, $d : dailyWithdrawn )
+    $t : Transaction( accountNo == $n, type == "WITHDRAW", status == "NEW", amount > ( 100000 - $d ) )
+then
+    modify($t){ setStatus("REJECTED"), setReason("Daily withdrawal limit of 1,00,000 exceeded") };
+end
+
+rule "T5 Reject: KYC needed for large withdrawals"
+    salience 10
+when
+    Account( $n : accountNo, $cid : customerId )
+    Customer( id == $cid, kycVerified == false )
+    $t : Transaction( accountNo == $n, type == "WITHDRAW", status == "NEW", amount > 50000 )
+then
+    modify($t){ setStatus("REJECTED"), setReason("KYC required for withdrawals above 50,000") };
+end
+
+rule "T6 Approve the rest"
+    salience -10
+when
+    $t : Transaction( status == "NEW" )
+then
+    modify($t){ setStatus("APPROVED"), setReason("OK") };
+end
+
+// ---- posting rules (fire after approval) ----
+
+rule "T7 Post withdrawal"
+when
+    $t : Transaction( $n : accountNo, type == "WITHDRAW", status == "APPROVED", applied == false, $amt : amount )
+    $a : Account( accountNo == $n )
+then
+    modify($a){ setBalance($a.getBalance() - $amt), setDailyWithdrawn($a.getDailyWithdrawn() + $amt) };
+    modify($t){ setApplied(true) };
+end
+
+rule "T8 Post deposit"
+when
+    $t : Transaction( $n : accountNo, type == "DEPOSIT", status == "APPROVED", applied == false, $amt : amount )
+    $a : Account( accountNo == $n )
+then
+    modify($a){ setBalance($a.getBalance() + $amt) };
+    modify($t){ setApplied(true) };
+end

@@ -1,0 +1,40 @@
+package lab15;
+
+import com.avyukti.drools.model.Order;
+import com.avyukti.drools.model.OrderLine;
+
+rule "Basket total discount"
+    salience 30
+when
+    $o : Order( $id : id )
+    accumulate( OrderLine( $q : quantity, $p : unitPrice ) from $o.lines;
+    
+//accumulate calculates the total of all order lines.
+                $total : sum( $q * $p );
+                $total >= 50000 )
+then
+    System.out.println($id + " basket " + $total + " -> 5% discount = " + $total.doubleValue() * 0.05);
+end
+
+rule "Repeated item"
+    salience 20
+when
+    $o : Order( $id : id )
+    $sku : String() from $o.distinctSkus
+    accumulate( $l : OrderLine( sku == $sku ) from $o.lines;
+                $times : count( $l );
+                $times > 1 )
+then
+    System.out.println($id + " item " + $sku + " appears on " + $times + " lines");
+end
+
+rule "Bundle discount"
+    salience 10
+when
+    $o : Order( $id : id )
+    exists OrderLine( sku == "LAPTOP" ) from $o.lines
+    exists OrderLine( sku == "MOUSE" ) from $o.lines
+    exists OrderLine( sku == "BAG" ) from $o.lines
+then
+    System.out.println($id + " laptop + mouse + bag bundle -> 1500 off");
+end

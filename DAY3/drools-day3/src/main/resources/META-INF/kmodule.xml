@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kmodule xmlns="http://www.drools.org/xsd/kmodule">
+  <kbase name="chainKB"   packages="rules.chain">  <ksession name="chainSession"/>  </kbase>
+  <kbase name="joinKB"    packages="rules.join">   <ksession name="joinSession"/>   </kbase>
+  <kbase name="tmsKB"     packages="rules.tms">    <ksession name="tmsSession"/>    </kbase>
+  <kbase name="loopKB"    packages="rules.loop">   <ksession name="loopSession"/>   </kbase>
+  <kbase name="orderKB"   packages="rules.order">  <ksession name="orderSession"/>  </kbase>
+  <kbase name="pricingKB" packages="rules.pricing"><ksession name="pricingSession"/></kbase>
+</kmodule>

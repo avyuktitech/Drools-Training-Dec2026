@@ -1,0 +1,96 @@
+package bank.loan;
+
+import com.training.bank.model.LoanApplication;
+
+// ---------------------------------------------------------------
+// Loan eligibility and pricing
+//   1. Reject rules  (highest salience first, so the first failing check wins)
+//   2. Approve rule  (lowest salience, only for what nobody rejected)
+//   3. Chaining: approval triggers the referral and pricing rules
+// ---------------------------------------------------------------
+
+rule "L1 Reject applicant outside age band"
+    salience 50
+when
+    $a : LoanApplication( status == "PENDING", ( age < 21 || age > 65 ) )
+then
+    modify($a){ setStatus("REJECTED"), setReason("Age must be between 21 and 65") };
+end
+
+rule "L2 Reject without KYC"
+    salience 40
+when
+    $a : LoanApplication( status == "PENDING", kycVerified == false )
+then
+    modify($a){ setStatus("REJECTED"), setReason("KYC not verified") };
+end
+
+rule "L3 Reject low credit score"
+    salience 30
+when
+    $a : LoanApplication( status == "PENDING", creditScore < 650 )
+then
+    modify($a){ setStatus("REJECTED"), setReason("Credit score below 650") };
+end
+
+rule "L4 Reject high EMI burden"
+    salience 20
+when
+    $a : LoanApplication( status == "PENDING", emiBurden > 0.5 )
+then
+    modify($a){ setStatus("REJECTED"), setReason("EMI burden above 50% of income") };
+end
+
+rule "L5 Reject amount too high for income"
+    salience 10
+when
+    $a : LoanApplication( status == "PENDING", loanToIncome > 20 )
+then
+    modify($a){ setStatus("REJECTED"), setReason("Amount above 20x monthly income") };
+end
+
+rule "L6 Approve the rest"
+    salience -10
+when
+    $a : LoanApplication( status == "PENDING" )
+then
+    modify($a){ setStatus("APPROVED"), setReason("All checks passed") };
+end
+
+// ---- chained rules: they only see the application AFTER it was approved ----
+
+rule "L7 Refer very large loans to a manager"
+    salience 5
+when
+    $a : LoanApplication( status == "APPROVED", amount > 2000000 )
+then
+    modify($a){ setStatus("REFERRED"), setReason("Amount above 20 lakh needs manager approval") };
+end
+
+rule "P1 Price: excellent credit"
+when
+    $a : LoanApplication( status == "APPROVED", interestRate == 0, creditScore >= 800 )
+then
+    modify($a){ setInterestRate(8.5) };
+end
+
+rule "P2 Price: very good credit"
+when
+    $a : LoanApplication( status == "APPROVED", interestRate == 0, creditScore >= 750 && < 800 )
+then
+    modify($a){ setInterestRate(9.5) };
+end
+
+rule "P3 Price: good credit"
+when
+    $a : LoanApplication( status == "APPROVED", interestRate == 0, creditScore >= 700 && < 750 )
+then
+    modify($a){ setInterestRate(10.5) };
+end
+
+rule "P4 Price: fair credit"
+when
+    $a : LoanApplication( status == "APPROVED", interestRate == 0, creditScore < 700 )
+then
+    modify($a){ setInterestRate(12.0) };
+end

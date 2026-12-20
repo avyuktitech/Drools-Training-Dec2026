@@ -1,0 +1,91 @@
+package com.training.loan;
+
+import com.training.loan.model.LoanApplication;
+
+// ---------- Rejection rules (highest priority) ----------
+
+rule "R01 Reject Underage"
+    salience 100
+when
+    $a : LoanApplication( status == "NEW", age < 18 )
+then
+    modify( $a ) { setStatus( "REJECTED" ), setReason( "UNDERAGE" ) }
+end
+
+rule "R02 Reject Low Credit"
+    salience 99
+when
+    $a : LoanApplication( status == "NEW", creditScore < 550 )
+then
+    modify( $a ) { setStatus( "REJECTED" ), setReason( "LOW_CREDIT" ) }
+end
+
+rule "R03 Reject Low Income"
+    salience 98
+when
+    $a : LoanApplication( status == "NEW", annualIncome < 25000 )
+then
+    modify( $a ) { setStatus( "REJECTED" ), setReason( "LOW_INCOME" ) }
+end
+
+rule "R04 Reject Excessive Loan"
+    salience 97
+when
+    $a : LoanApplication( status == "NEW", loanAmount > ( annualIncome * 5 ) )
+then
+    modify( $a ) { setStatus( "REJECTED" ), setReason( "LOAN_TOO_HIGH" ) }
+end
+
+// ---------- Review and flag rules ----------
+
+rule "R06 Manual Review High Value"
+    salience 30
+when
+    $a : LoanApplication( status == "NEW", loanAmount >= 1000000 )
+then
+    modify( $a ) { setStatus( "REVIEW" ), setReason( "HIGH_VALUE" ) }
+end
+
+rule "R05 Flag Senior Applicant"
+    salience 20
+when
+    $a : LoanApplication( age >= 65, flagged == false )
+then
+    modify( $a ) { setFlagged( true ) }
+end
+
+// ---------- Pricing rules ----------
+
+rule "R07 Prime Rate"
+    salience 50
+when
+    $a : LoanApplication( status == "NEW", creditScore >= 750, interestRate == 0.0 )
+then
+    modify( $a ) { setInterestRate( 7.5 ) }
+end
+
+rule "R08 Standard Rate"
+    salience 50
+when
+    $a : LoanApplication( status == "NEW", creditScore >= 650, creditScore < 750, interestRate == 0.0 )
+then
+    modify( $a ) { setInterestRate( 9.5 ) }
+end
+
+rule "R09 Subprime Rate"
+    salience 50
+when
+    $a : LoanApplication( status == "NEW", creditScore >= 550, creditScore < 650, interestRate == 0.0 )
+then
+    modify( $a ) { setInterestRate( 12.5 ) }
+end
+
+// ---------- Decision ----------
+
+rule "R10 Approve"
+    salience 10
+when
+    $a : LoanApplication( status == "NEW", interestRate > 0.0 )
+then
+    modify( $a ) { setStatus( "APPROVED" ), setReason( "AUTO_APPROVED" ) }
+end

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kmodule xmlns="http://www.drools.org/xsd/kmodule">
+  <kbase name="basicKB" packages="rules.basic">
+    <ksession name="basicSession"/>
+  </kbase>
+  <kbase name="loanKB" packages="rules.loan">
+    <ksession name="loanSession"/>
+    <ksession name="loanStateless" type="stateless"/>
+  </kbase>
+  <kbase name="flowKB" packages="rules.flow">
+    <ksession name="flowSession"/>
+  </kbase>
+</kmodule>

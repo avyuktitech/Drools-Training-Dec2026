@@ -1,0 +1,71 @@
+package d30;
+
+import com.avyukti.drools.model.Claim;
+import com.avyukti.drools.model.ExpenseItem;
+import com.avyukti.drools.model.ExpensePolicy;
+
+// 1. exists: fires once per claim, however many items match
+rule "D30-1 Claim has a missing receipt"
+    salience 60
+when
+    Claim( $id : id )
+    exists ExpenseItem( claimId == $id, receipt == false )
+then
+    System.out.println("[exists]   " + $id + " has at least one item without a receipt");
+end
+
+// 2. not: fires when no match is present
+rule "D30-2 Claim has no items"
+    salience 50
+when
+    Claim( $id : id )
+    not ExpenseItem( claimId == $id )
+then
+    System.out.println("[not]      " + $id + " has no items");
+end
+
+// 3. forall, guarded by exists because forall is true for an empty set
+rule "D30-3 All receipts present"
+    salience 40
+when
+    Claim( $id : id )
+    exists ExpenseItem( claimId == $id )
+    forall( $i : ExpenseItem( claimId == $id )
+                 ExpenseItem( this == $i, receipt == true ) )
+then
+    System.out.println("[forall]   " + $id + " every item has a receipt");
+end
+
+// 4. memberOf: is this value in that collection?
+rule "D30-4 Restricted category"
+    salience 30
+when
+    ExpensePolicy( $restricted : restrictedCategories )
+    $i : ExpenseItem( $id : claimId, category memberOf $restricted )
+then
+    System.out.println("[memberOf] " + $id + " restricted category " + $i.getCategory());
+end
+
+// 5. contains: does this collection hold that value?
+rule "D30-5 Urgent claim"
+    salience 20
+when
+    Claim( $id : id, tags contains "URGENT" )
+then
+    System.out.println("[contains] " + $id + " is tagged URGENT");
+end
+
+// 6. nested and / or
+rule "D30-6 Send to audit"
+    salience 10
+when
+    Claim( $id : id )
+    exists (
+        ( ExpenseItem( claimId == $id, category == "HOTEL" ) and
+          ExpenseItem( claimId == $id, category == "FLIGHT" ) )
+        or
+        ExpenseItem( claimId == $id, receipt == false && ( amount > 5000 || category == "GIFT" ) )
+    )
+then
+    System.out.println("[and/or]   " + $id + " goes to audit");
+end

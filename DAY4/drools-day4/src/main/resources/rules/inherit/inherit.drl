@@ -1,0 +1,28 @@
+package rules.inherit;
+ 
+import com.demo.Customer;
+import com.demo.Order;
+ 
+// ---------- base rule: shared conditions, written once ----------
+rule "Base - active gold customer"
+when
+    $c : Customer( segment == "GOLD", age >= 18 )
+then
+    // no action: this rule exists to be extended
+end
+ 
+// ---------- child rules inherit the base conditions and $c ----------
+rule "Gold - big order bonus" extends "Base - active gold customer"
+    salience 10
+when
+    $o : Order( customerName == $c.name, amount >= 50000, appliedRule == null )
+then
+    modify( $o ) { setDiscount(15), setAppliedRule("GOLD_BIG") }
+end
+ 
+rule "Gold - online bonus" extends "Base - active gold customer"
+when
+    $o : Order( customerName == $c.name, channel == "ONLINE", appliedRule == null )
+then
+    modify( $o ) { setDiscount(7), setAppliedRule("GOLD_ONLINE") }
+end

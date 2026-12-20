@@ -1,0 +1,22 @@
+package d28;
+
+declare Person
+    customerId : String @key
+    name       : String
+end
+
+// inherits customerId and name
+declare Purchase extends Person
+    tier   : String
+    amount : double
+end
+
+declare Discount
+    customerId : String @key
+    percent    : double
+    reason     : String
+end
+
+query "allDiscounts"
+    $d : Discount()
+end

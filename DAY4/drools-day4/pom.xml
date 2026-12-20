@@ -1,0 +1,52 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>com.demo</groupId>
+  <artifactId>drools-day4</artifactId>
+  <version>1.0</version>
+ 
+  <properties>
+    <maven.compiler.release>17</maven.compiler.release>
+    <drools.version>8.44.0.Final</drools.version>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+ 
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>org.drools</groupId>
+        <artifactId>drools-bom</artifactId>
+        <version>${drools.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+ 
+  <dependencies>
+    <dependency><groupId>org.drools</groupId><artifactId>drools-engine</artifactId></dependency>
+    <dependency><groupId>org.drools</groupId><artifactId>drools-xml-support</artifactId></dependency>
+    <dependency><groupId>org.drools</groupId><artifactId>drools-mvel</artifactId></dependency>
+    <dependency><groupId>org.drools</groupId><artifactId>drools-model-compiler</artifactId></dependency>
+    <!-- NEW for Day 4: Excel decision tables -->
+    <dependency><groupId>org.drools</groupId><artifactId>drools-decisiontables</artifactId></dependency>
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-simple</artifactId>
+      <version>1.7.36</version>
+    </dependency>
+  </dependencies>
+ 
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>3.5.0</version>
+        <configuration>
+          <mainClass>com.demo.Main</mainClass>
+          <cleanupDaemonThreads>false</cleanupDaemonThreads>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

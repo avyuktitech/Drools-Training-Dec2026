@@ -1,0 +1,53 @@
+package rules.join;
+ 
+import com.demo.Customer;
+import com.demo.Account;
+ 
+// 1. plain join: Account.ownerName == Customer.name
+rule "J1 Low balance savings account"
+when
+    Customer( $n : name )
+    $a : Account( ownerName == $n, type == "SAVINGS", balance < 5000 )
+then
+    System.out.println("      " + $n + ": low balance on " + $a.getId());
+end
+ 
+// 2. not: a customer with no account at all
+rule "J2 Customer without any account"
+when
+    Customer( $n : name )
+    not Account( ownerName == $n )
+then
+    System.out.println("      " + $n + ": has no account, send onboarding offer");
+end
+ 
+// 3. exists: has a savings AND a loan account (fires once, not once per account)
+rule "J3 Savings and loan customer"
+when
+    Customer( $n : name )
+    exists Account( ownerName == $n, type == "SAVINGS" )
+    exists Account( ownerName == $n, type == "LOAN" )
+then
+    System.out.println("      " + $n + ": cross-sell customer");
+end
+ 
+// 4. accumulate: total deposits across all non-loan accounts
+rule "J4 High net worth (deposits >= 10 lakh)"
+when
+    Customer( $n : name )
+    $total : Number( doubleValue >= 1000000 )
+             from accumulate( Account( ownerName == $n, type != "LOAN", $b : balance ),
+                              sum( $b ) )
+then
+    System.out.println("      " + $n + ": HNI, total deposits " + $total);
+end
+ 
+// 5. the trap: no join constraint = every customer x every account
+rule "J5 Cartesian product (BAD)"
+    enabled false          // set to true in step 5
+when
+    Customer( $n : name )
+    Account( $id : id )
+then
+    System.out.println("      " + $n + " x " + $id);
+end

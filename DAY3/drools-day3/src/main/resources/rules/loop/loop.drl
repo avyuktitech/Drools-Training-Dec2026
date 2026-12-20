@@ -1,0 +1,97 @@
+package rules.loop;
+ 
+import com.demo.Order;
+import com.demo.Account;
+ 
+// ===== A: update vs modify ===== 
+rule "L1 Tag VIP with update()"
+    agenda-group "A-update"
+when
+    $o : Order( amount > 50000 )
+then
+    $o.setTag("VIP");
+    update( $o );                     // = "everything changed" -> amount re-tested -> loop
+end
+ 
+rule "L2 Tag VIP with modify"
+    agenda-group "A-modify"
+when
+    $o : Order( amount > 50000 )
+then
+    modify( $o ) { setTag("VIP") }    // = "only tag changed" -> rule not re-tested
+end
+ 
+// ===== B: self-loop and no-loop =====
+rule "L3 Monthly interest (loops)"
+    agenda-group "B-loop"
+when
+    $a : Account( type == "SAVINGS", balance > 0 )
+then
+    modify( $a ) { setBalance( $a.getBalance() * 1.01 ) }
+end
+ 
+rule "L4 Monthly interest (no-loop)"
+    agenda-group "B-noloop"
+    no-loop true
+when
+    $a : Account( type == "SAVINGS", balance > 0 )
+then
+    modify( $a ) { setBalance( $a.getBalance() * 1.01 ) }
+end
+ 
+// ===== C: ping-pong between two rules =====
+rule "L5 Gold discount"
+    agenda-group "C-pingpong"
+    no-loop true
+    salience 10
+when
+    $o : Order( segment == "GOLD", total > 0 )
+then
+    modify( $o ) { setDiscount(10), setTotal( $o.getAmount() * 90 / 100 ) }
+end
+ 
+rule "L6 Round total"
+    agenda-group "C-pingpong"
+    no-loop true
+when
+    $o : Order( total > 0 )
+then
+    modify( $o ) { setTotal( Math.floor( $o.getTotal() ) ) }
+end
+ 
+rule "L7 Gold discount (lock-on-active)"
+    agenda-group "C-lock"
+    lock-on-active true
+    salience 10
+when
+    $o : Order( segment == "GOLD", total > 0 )
+then
+    modify( $o ) { setDiscount(10), setTotal( $o.getAmount() * 90 / 100 ) }
+end
+ 
+rule "L8 Round total (lock-on-active)"
+    agenda-group "C-lock"
+    lock-on-active true
+when
+    $o : Order( total > 0 )
+then
+    modify( $o ) { setTotal( Math.floor( $o.getTotal() ) ) }
+end
+ 
+// ===== D: best practice, salience + guard field =====
+rule "L9 Gold discount (guarded)"
+    agenda-group "D-guards"
+    salience 10
+when
+    $o : Order( segment == "GOLD", discount == 0 )
+then
+    modify( $o ) { setDiscount(10), setTotal( $o.getAmount() * 90 / 100 ) }
+end
+ 
+rule "L10 Round total (guarded)"
+    agenda-group "D-guards"
+when
+    $o : Order( total > 0, tag != "ROUNDED" )
+then
+    modify( $o ) { setTotal( Math.floor( $o.getTotal() ) ), setTag("ROUNDED") }
+end

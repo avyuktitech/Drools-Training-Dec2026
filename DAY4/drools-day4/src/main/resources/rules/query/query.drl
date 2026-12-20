@@ -1,0 +1,35 @@
+package rules.query;
+ 
+import com.demo.Customer;
+import com.demo.Order;
+ 
+// one rule, so a query can also read what rules produced
+rule "Q0 Mark VIP orders"
+when
+    $o : Order( amount >= 50000, appliedRule == null )
+then
+    modify( $o ) { setAppliedRule("VIP") }
+end
+ 
+// ---------- queries ----------
+ 
+query "goldCustomers"
+    $c : Customer( segment == "GOLD" )
+end
+ 
+query "ordersAbove" (double minAmount)
+    $o : Order( amount >= minAmount )
+end
+ 
+query "ordersOfCustomer" (String n)
+    $c : Customer( name == n )
+    $o : Order( customerName == n )
+end
+ 
+query "totalBySegment" (String seg)
+    $total : Number() from accumulate( Order( segment == seg, $a : amount ), sum( $a ) )
+end
+ 
+query "vipOrders"
+    $o : Order( appliedRule == "VIP" )
+end
