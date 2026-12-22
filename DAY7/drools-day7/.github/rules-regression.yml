@@ -1,0 +1,32 @@
+name: rules-regression
+on:
+  pull_request:
+    paths:
+      - 'src/main/resources/rules/**'
+      - 'data/golden/**'
+      - 'pom.xml'
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Regression + coverage + outcome tests
+        run: mvn -B -ntp test -Dtest='GoldenRegressionTest,RuleChangeImpactTest,RuleCoverageTest,OutcomeMatrixTest'
+      - name: Impact report (informational)
+        if: always()
+        run: |
+          mvn -B -ntp -q compile exec:java \
+            -Dexec.mainClass=com.training.drools.regression.RegressionComparator \
+            -Dexec.args="rules/loan-v1.drl rules/loan-v2.drl data/golden/loan-golden.csv" | tee impact-report.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regression-reports
+          path: |
+            impact-report.txt
+            target/surefire-reports

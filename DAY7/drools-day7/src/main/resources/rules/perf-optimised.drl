@@ -1,0 +1,43 @@
+package com.training.drools.perf;
+
+import com.training.drools.perf.Customer;
+import com.training.drools.perf.Txn;
+import com.training.drools.perf.CustomerRepo;
+import function com.training.drools.perf.RiskUtil.score;
+
+global CustomerRepo repo;
+
+// FIX 1: no eval; selective alpha constraint first, then a hash-indexed join on id
+rule "O1 High value foreign txn"
+when
+    $t : Txn( amount > 5000, $cid : customerId, $country : country )
+    Customer( id == $cid, country != $country )
+then
+    $t.flag("HIGH_FOREIGN");
+end
+
+// FIX 2: no 'from' + repo scan; customers are facts, so the join is indexed
+rule "O2 Inactive customer"
+when
+    $t : Txn( $cid : customerId )
+    Customer( id == $cid, active == false )
+then
+    $t.flag("INACTIVE_CUSTOMER");
+end
+
+// FIX 3: cheap constraint first, expensive function only for the survivors
+rule "O3 Wire risk"
+when
+    $t : Txn( type == "WIRE", score(amount) > 50 )
+then
+    $t.flag("WIRE_RISK");
+end
+
+// FIX 4: identical leading constraints as O3 -> alpha nodes are SHARED,
+// so score() is computed once per Txn for both rules (node sharing)
+rule "O4 Wire large"
+when
+    $t : Txn( type == "WIRE", score(amount) > 50, amount > 8000 )
+then
+    $t.flag("WIRE_LARGE");
+end

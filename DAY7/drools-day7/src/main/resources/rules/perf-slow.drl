@@ -1,0 +1,44 @@
+package com.training.drools.perf;
+
+import com.training.drools.perf.Customer;
+import com.training.drools.perf.Txn;
+import com.training.drools.perf.CustomerRepo;
+import function com.training.drools.perf.RiskUtil.score;
+
+global CustomerRepo repo;
+
+// SLOW 1: eval() cannot be indexed -> Customer x Txn cross product (1,000 x 10,000)
+rule "S1 High value foreign txn"
+when
+    $c : Customer()
+    $t : Txn()
+    eval( $c.getId() == $t.getCustomerId() )
+    eval( $t.getAmount() > 5000 )
+    eval( !$t.getCountry().equals($c.getCountry()) )
+then
+    $t.flag("HIGH_FOREIGN");
+end
+
+// SLOW 2: 'from' re-runs findAll() and scans the list for every Txn
+rule "S2 Inactive customer"
+when
+    $t : Txn( $cid : customerId )
+    $c : Customer( id == $cid, active == false ) from repo.findAll()
+then
+    $t.flag("INACTIVE_CUSTOMER");
+end
+
+// SLOW 3: expensive function evaluated BEFORE the cheap selective constraint
+rule "S3 Wire risk"
+when
+    $t : Txn( score(amount) > 50, type == "WIRE" )
+then
+    $t.flag("WIRE_RISK");
+end
+
+rule "S4 Wire large"
+when
+    $t : Txn( score(amount) > 50, type == "WIRE", amount > 8000 )
+then
+    $t.flag("WIRE_LARGE");
+end

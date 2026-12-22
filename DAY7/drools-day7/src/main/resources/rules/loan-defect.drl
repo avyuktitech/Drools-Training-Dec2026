@@ -1,0 +1,54 @@
+package com.training.drools.loan;
+
+import com.training.drools.model.LoanApplication;
+
+rule "R01 Reject underage"
+    salience 100
+when
+    $a : LoanApplication( decision == null, age <= 18 )
+then
+    modify( $a ) { setDecision("REJECTED"), setReason("UNDERAGE") }
+end
+
+rule "R02 Reject low credit"
+    salience 100
+when
+    $a : LoanApplication( decision == null, age >= 18, creditScore < 500 )
+then
+    modify( $a ) { setDecision("REJECTED"), setReason("LOW_CREDIT") }
+end
+
+rule "R03 Reject unemployed high amount"
+    salience 100
+when
+    $a : LoanApplication( decision == null, age >= 18, creditScore >= 500,
+                          employed == false, amount > 10000 )
+then
+    modify( $a ) { setDecision("REJECTED"), setReason("UNEMPLOYED_HIGH_AMOUNT") }
+end
+
+rule "R04 Approve prime"
+    salience 50
+when
+    $a : LoanApplication( decision == null, creditScore >= 700,
+                          income >= 40000, amount <= income * 3 )
+then
+    modify( $a ) { setDecision("APPROVED"), setReason("PRIME"), setRate(7.5) }
+end
+
+rule "R05 Approve standard"
+    salience 50
+when
+    $a : LoanApplication( decision == null, creditScore >= 650, creditScore < 700,
+                          income >= 30000, amount <= income * 2 )
+then
+    modify( $a ) { setDecision("APPROVED"), setReason("STANDARD"), setRate(10.5) }
+end
+
+rule "R99 Default to manual review"
+    salience -100
+when
+    $a : LoanApplication( decision == null )
+then
+    modify( $a ) { setDecision("REFER"), setReason("MANUAL_REVIEW") }
+end
