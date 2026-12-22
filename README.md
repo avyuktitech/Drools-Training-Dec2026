@@ -476,7 +476,7 @@ By completing this training, participants will be able to:
 - Keep project-specific Maven dependencies inside the relevant `pom.xml`.
 - Test changes locally before pushing to GitHub.
 
-## About AVYUKTI TECH
+## About us
 
 We focus on technology training, IT consulting, application development, cloud solutions and enterprise technology enablement.
 
