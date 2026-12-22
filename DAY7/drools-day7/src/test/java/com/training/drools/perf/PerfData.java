@@ -2,7 +2,7 @@ package com.training.drools.perf;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
+import java.util.Random; /** Randomized data for performance testing. */
 
 public final class PerfData {
     public static final int CUSTOMERS = 1_000;

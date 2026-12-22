@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kmodule xmlns="http://www.drools.org/xsd/kmodule">
+
+  <kbase name="loanKBase" packages="com.training.loan.rules" default="true">
+    <ksession name="loanStateless" type="stateless"/>
+    <ksession name="loanStateful" type="stateful"/>
+  </kbase>
+
+  <kbase name="trackingKBase" packages="com.training.loan.tracking">
+    <ksession name="trackingStateful" type="stateful"/>
+  </kbase>
+
+</kmodule>

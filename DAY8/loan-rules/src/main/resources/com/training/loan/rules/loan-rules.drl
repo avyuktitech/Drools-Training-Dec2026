@@ -1,0 +1,69 @@
+package com.training.loan.rules;
+
+import com.training.loan.model.LoanApplication;
+import com.training.loan.model.LoanDecision;
+
+// ---------- Rejection rules run first ----------
+// "reasons not contains" stops a rule from triggering itself again after modify.
+
+rule "Reject - age outside 21 to 60"
+    salience 100
+when
+    $a : LoanApplication( age < 21 || age > 60 )
+    $d : LoanDecision( applicationId == $a.applicationId,
+                       reasons not contains "Age must be between 21 and 60" )
+then
+    $d.addReason("Age must be between 21 and 60");
+    modify( $d ) { setStatus("REJECTED") }
+end
+
+rule "Reject - credit score below 650"
+    salience 100
+when
+    $a : LoanApplication( creditScore < 650 )
+    $d : LoanDecision( applicationId == $a.applicationId,
+                       reasons not contains "Credit score is below 650" )
+then
+    $d.addReason("Credit score is below 650");
+    modify( $d ) { setStatus("REJECTED") }
+end
+
+rule "Reject - obligations above 50 percent of income"
+    salience 100
+when
+    $a : LoanApplication( obligationRatio > 0.5 )
+    $d : LoanDecision( applicationId == $a.applicationId,
+                       reasons not contains "Monthly obligations exceed 50% of income" )
+then
+    $d.addReason("Monthly obligations exceed 50% of income");
+    modify( $d ) { setStatus("REJECTED") }
+end
+
+// ---------- Only applications still PENDING reach these ----------
+
+rule "Refer - credit score 650 to 699"
+when
+    $a : LoanApplication( creditScore >= 650, creditScore < 700 )
+    $d : LoanDecision( applicationId == $a.applicationId, status == "PENDING" )
+then
+    $d.addReason("Credit score needs manual review");
+    modify( $d ) { setStatus("REFERRED") }
+end
+
+rule "Approve - standard rate"
+when
+    $a : LoanApplication( creditScore >= 700, creditScore < 750 )
+    $d : LoanDecision( applicationId == $a.applicationId, status == "PENDING" )
+then
+    $d.addReason("Approved at standard rate");
+    modify( $d ) { setStatus("APPROVED"), setInterestRate(11.0) }
+end
+
+rule "Approve - prime rate"
+when
+    $a : LoanApplication( creditScore >= 750 )
+    $d : LoanDecision( applicationId == $a.applicationId, status == "PENDING" )
+then
+    $d.addReason("Approved at prime rate");
+    modify( $d ) { setStatus("APPROVED"), setInterestRate(9.5) }
+end

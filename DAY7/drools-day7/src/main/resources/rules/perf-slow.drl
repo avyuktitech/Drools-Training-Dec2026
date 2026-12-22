@@ -13,8 +13,8 @@ when
     $c : Customer()
     $t : Txn()
     eval( $c.getId() == $t.getCustomerId() )
-    eval( $t.getAmount() > 5000 )
-    eval( !$t.getCountry().equals($c.getCountry()) )
+    eval( $t.getAmount() > 5000 ) // expensive constraint evaluated AFTER the cheap selective constraint
+    eval( !$t.getCountry().equals($c.getCountry()) ) // expensive constraint evaluated AFTER the cheap selective constraint
 then
     $t.flag("HIGH_FOREIGN");
 end

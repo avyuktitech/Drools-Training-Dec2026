@@ -13,7 +13,7 @@ public final class PerfBenchmark {
     public record Result(String rules, long buildMs, double avgRunMs, int fired,
                          Map<Integer, String> outcome) {}
 
-    private static final int WARMUP = 1, RUNS = 3;
+    private static final int WARMUP = 1, RUNS = 3; // warmup run to avoid JIT overhead, then average of RUNS runs
 
     public static Result run(String drl, int facts) {
         long b0 = System.nanoTime();
@@ -22,7 +22,7 @@ public final class PerfBenchmark {
 
         long totalNs = 0;
         int fired = 0;
-        Map<Integer, String> outcome = new TreeMap<>();
+        Map<Integer, String> outcome = new TreeMap<>(); // TreeMap to ensure deterministic ordering of keys for comparison
 
         for (int i = 0; i < WARMUP + RUNS; i++) {
             List<Customer> customers = PerfData.customers();

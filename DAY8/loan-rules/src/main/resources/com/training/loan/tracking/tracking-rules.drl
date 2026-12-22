@@ -1,0 +1,17 @@
+package com.training.loan.tracking;
+
+import com.training.loan.model.LoanAccount;
+import com.training.loan.model.Payment;
+
+rule "Flag account after 3 missed EMIs"
+when
+    $acc : LoanAccount( state == "REGULAR" )
+    accumulate(
+        Payment( loanId == $acc.loanId, status == "MISSED" );
+        $missed : count();
+        $missed >= 3
+    )
+then
+    System.out.println("  RULE: " + $acc.getLoanId() + " has " + $missed + " missed EMIs");
+    modify( $acc ) { setState("AT_RISK") }
+end
