@@ -2,7 +2,7 @@
 
 **Enterprise Business Rules Management with Java & Drools**
 
-Welcome to the **Drools Training – December 2026** repository by **AVYUKTI TECH**.
+Welcome to the **Drools Training – December 2026** repository 
 
 This repository contains structured training materials, Java source code, Drools rule files, practical demonstrations, hands-on exercises, test cases, performance benchmarks, regression testing examples and real-world business rule implementation scenarios.
 
