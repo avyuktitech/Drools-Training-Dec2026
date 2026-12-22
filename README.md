@@ -2,7 +2,7 @@
 
 **Enterprise Business Rules Management with Java & Drools**
 
-Welcome to the **Drools Training – December 2026** repository 
+Welcome to the **Drools Training – December 2026** repository
 
 This repository contains structured training materials, Java source code, Drools rule files, practical demonstrations, hands-on exercises, test cases, performance benchmarks, regression testing examples and real-world business rule implementation scenarios.
 
@@ -24,7 +24,72 @@ The objective is to help participants understand, develop, test, optimise and de
 | Training Period | December 2026 |
 | Learning Approach | Concepts + Demonstrations + Hands-on Labs + Projects |
 
-## 2. Drools Architecture – Block Diagram
+---
+
+## 2. Session Plan at a Glance – DAY1 to DAY10
+
+The Drools training programme is structured into 10 sessions, with each session covering 4 hours of theory, demonstrations and hands-on practical exercises.
+
+| Session | Repository Folder | Focus Area | Total Duration |
+|---|---|---|---|
+| Session 1 | DAY1 | Drools Fundamentals | 4 Hours |
+| Session 2 | DAY2 | Working Memory, Priorities and Agenda Control | 4 Hours |
+| Session 3 | DAY3 | Pattern Matching, Truth Maintenance and Execution Order | 4 Hours |
+| Session 4 | DAY4 | Decision Tables, Functions, Queries and Modularization | 4 Hours |
+| Session 5 | DAY5 | DMN, Complex Conditions and Advanced Rules Project | 4 Hours |
+| Session 6 | DAY6 | Unit Testing and Debugging | 4 Hours |
+| Session 7 | DAY7 | Regression, Coverage and Performance Tuning | 4 Hours |
+| Session 8 | DAY8 | Sessions, Spring Boot Integration and Deployment | 4 Hours |
+| Session 9 | DAY9 | Production Readiness and Capstone Kick-off | 4 Hours |
+| Session 10 | DAY10 | Capstone Completion, Presentations and Assessment | 4 Hours |
+
+**Total Training Duration: 40 Hours (10 Sessions × 4 Hours)**
+
+### Daily Training Structure
+
+Each session follows a combination of:
+
+- **Theory:** Understand Drools concepts, architecture and implementation approaches.
+- **Demonstration:** Instructor-led practical demonstrations with Java and Drools.
+- **Hands-on Lab:** Participants implement, execute and validate business rules.
+
+### Session-wise Learning Progression
+
+| Session | Expected Learning Outcome |
+|---|---|
+| DAY1 | Understand Drools fundamentals, architecture, facts, DRL and KIE components. |
+| DAY2 | Manage working memory, rule priorities, agenda groups and execution control. |
+| DAY3 | Understand pattern matching, truth maintenance and rule execution behaviour. |
+| DAY4 | Implement decision tables, functions, queries and modular rule development. |
+| DAY5 | Work with DMN, complex conditions and advanced business rule projects. |
+| DAY6 | Develop unit tests, debug rules and validate rule execution. |
+| DAY7 | Implement regression testing, coverage analysis and performance tuning. |
+| DAY8 | Integrate Drools sessions with Spring Boot and understand deployment approaches. |
+| DAY9 | Apply production-readiness practices and initiate the capstone project. |
+| DAY10 | Complete the capstone, present solutions and participate in the final assessment. |
+
+### Repository Folder Mapping
+
+```text
+Drools-Training-Dec2026/
+│
+├── DAY1/   # Session 1  - Drools Fundamentals
+├── DAY2/   # Session 2  - Working Memory & Agenda Control
+├── DAY3/   # Session 3  - Pattern Matching & Truth Maintenance
+├── DAY4/   # Session 4  - Decision Tables & Modularization
+├── DAY5/   # Session 5  - DMN & Advanced Rules
+├── DAY6/   # Session 6  - Unit Testing & Debugging
+├── DAY7/   # Session 7  - Regression & Performance
+├── DAY8/   # Session 8  - Spring Boot & Deployment
+├── DAY9/   # Session 9  - Production Readiness
+└── DAY10/  # Session 10 - Capstone & Assessment
+```
+
+**Training Approach:** Learn → Demonstrate → Implement → Test → Optimise → Deploy.
+
+---
+
+## 3. Drools Architecture – Block Diagram
 
 The following diagram illustrates how a Java application communicates with the Drools Rule Engine to execute business rules.
 
@@ -32,22 +97,22 @@ The following diagram illustrates how a Java application communicates with the D
 flowchart TB
     A["Java Application<br/>Business Data"] --> B["Fact Objects<br/>Customer / Order / Loan"]
     B --> C["Drools Rule Engine"]
-    
+
     D["DRL Rule Files<br/>.drl"] --> E["KIE Services"]
     E --> F["KIE Container"]
     F --> C
-    
+
     C --> G["Working Memory"]
     G --> H["Agenda / Rule Matching"]
     H --> I["Rule Execution"]
-    
+
     I --> J["Business Actions<br/>Calculate / Validate / Approve"]
     J --> K["Updated Facts / Results"]
     K --> L["Java Application Output"]
-    
+
     M["Decision Tables<br/>Excel"] --> E
     N["DMN Models"] --> E
-    
+
     O["JUnit Tests / Regression Tests"] -.-> C
     P["Audit / Coverage / Performance"] -.-> C
 ```
@@ -63,7 +128,7 @@ flowchart TB
 7. Business objects are updated based on rule actions.
 8. Java application retrieves and processes the results.
 
-## 3. Drools Rule Processing – Wiring Diagram
+## 4. Drools Rule Processing – Wiring Diagram
 
 ```mermaid
 flowchart LR
@@ -71,19 +136,19 @@ flowchart LR
     B --> C["KieSession"]
     D["DRL Rules"] --> E["KieBase"]
     E --> C
-    
+
     C --> F["fireAllRules()"]
     F --> G["Rule Matching"]
     G --> H["Rule Execution"]
     H --> I["Updated Business Objects"]
     I --> J["Application Output"]
-    
+
     C -.-> K["Agenda Listener"]
     C -.-> L["Audit Trail"]
     C -.-> M["Rule Execution Metrics"]
 ```
 
-## 4. Training Modules – Day-wise Navigation
+## 5. Training Modules – Day-wise Navigation
 
 The repository is organised into daily training folders.
 
@@ -104,7 +169,7 @@ The repository is organised into daily training folders.
 
 **Note:** DAY-1 and DAY-2 are retained as separate folders because they are part of the initial repository release. DAY1 and DAY2 onwards contain the corresponding practical training code where available.
 
-## 5. Key Concepts Covered
+## 6. Key Concepts Covered
 
 ### Drools Fundamentals
 
@@ -158,7 +223,7 @@ The repository is organised into daily training folders.
 - Maven-based test execution.
 - GitHub Actions CI integration.
 
-## 6. Technology Stack
+## 7. Technology Stack
 
 | Technology | Purpose |
 |---|---|
@@ -175,7 +240,7 @@ The repository is organised into daily training folders.
 | GitHub | Source code collaboration |
 | GitHub Actions | Continuous Integration |
 
-## 7. Repository Structure
+## 8. Repository Structure
 
 ```text
 Drools-Training-Dec2026/
@@ -230,7 +295,7 @@ Drools-Training-Dec2026/
 
 *Note: This is a high-level representation of the repository. Individual folders may contain additional projects, Java packages, rules, test cases and supporting files.*
 
-## 8. Development Environment Setup
+## 9. Development Environment Setup
 
 ### Prerequisites
 
@@ -264,7 +329,7 @@ mvn -version
 git --version
 ```
 
-## 9. Clone the Repository
+## 10. Clone the Repository
 
 Participants can download the complete training repository using Git.
 
@@ -278,7 +343,7 @@ code .
 
 This downloads the repository and opens it in Visual Studio Code.
 
-## 10. Execute Drools Projects Using Maven
+## 11. Execute Drools Projects Using Maven
 
 Each practical project may have its own `pom.xml`.
 
@@ -316,7 +381,7 @@ mvn -q compile exec:java "-Dexec.mainClass=com.training.drools.coverage.OutcomeM
 
 **Important:** Run the commands from the project directory containing the relevant `pom.xml`. The main class and input file paths must match the files available in that project.
 
-## 11. Testing & Continuous Integration
+## 12. Testing & Continuous Integration
 
 The repository includes testing and regression automation examples.
 
@@ -348,7 +413,7 @@ flowchart TD
 - Rule coverage analysis.
 - Performance benchmarking.
 
-## 12. Working with the Repository
+## 13. Working with the Repository
 
 ### Trainer – Upload New Training Materials
 
@@ -384,7 +449,7 @@ Run this command from inside the cloned repository.
 6. Execute the unit and regression tests.
 7. Pull the latest updates regularly.
 
-## 13. Learning Outcomes
+## 14. Learning Outcomes
 
 By completing this training, participants will be able to:
 
@@ -401,7 +466,7 @@ By completing this training, participants will be able to:
 11. Benchmark and optimise rule performance.
 12. Integrate rule testing into GitHub Actions CI workflows.
 
-## 14. Important Repository Guidelines
+## 15. Important Repository Guidelines
 
 - Maintain the existing DAY folder structure.
 - Use meaningful Java class and rule filenames.
@@ -412,8 +477,6 @@ By completing this training, participants will be able to:
 - Test changes locally before pushing to GitHub.
 
 ## About AVYUKTI TECH
-
-**AVYUKTI TECH PRIVATE LIMITED**
 
 We focus on technology training, IT consulting, application development, cloud solutions and enterprise technology enablement.
 
