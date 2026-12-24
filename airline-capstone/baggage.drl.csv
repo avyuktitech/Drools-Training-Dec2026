@@ -1,0 +1,13 @@
+,RuleSet,com.training.airline.rules
+,Import,"com.training.airline.model.Passenger, com.training.airline.model.CheckInResult"
+,Notes,Free baggage by class and flight type
+
+,RuleTable Baggage
+,NAME,PRIORITY,CONDITION,CONDITION,ACTION
+,,,$p : Passenger,$r : CheckInResult
+,,,"travelClass == ""$1"", international == $2","bookingId == $p.bookingId, allowanceKg < 0, status == ""$param""",modify( $r ) { setAllowanceKg($param) }
+,Rule ID,Salience,"Class, international",Check-in status,Free baggage (kg)
+,B01 - economy domestic,50,"ECONOMY, false",PENDING,15
+,B02 - economy international,50,"ECONOMY, true",PENDING,25
+,B03 - business domestic,50,"BUSINESS, false",PENDING,30
+,B04 - business international,50,"BUSINESS, true",PENDING,40
