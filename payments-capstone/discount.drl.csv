@@ -1,0 +1,13 @@
+RuleSet,com.training.payments.rules,,,
+Import,"com.training.payments.model.Payment, com.training.payments.model.PaymentResult",,,
+Notes,Discount by customer tier and amount,,,
+,,,,
+RuleTable Discount,,,,
+NAME,PRIORITY,CONDITION,CONDITION,ACTION
+,,$p : Payment,$r : PaymentResult,
+,,"tier == ""$1"", amount >= $2, amount < $3","paymentId == $p.paymentId, discountPercent < 0, status == ""$param""",modify( $r ) { setDiscountPercent($param) }
+Rule ID,Salience,"Tier, amount from, amount below",Payment status,Discount %
+D01 - gold,50,"GOLD, 0, 100000000",PENDING,10
+D02 - silver,50,"SILVER, 0, 100000000",PENDING,5
+D03 - regular small order,50,"REGULAR, 0, 5000",PENDING,0
+D04 - regular large order,50,"REGULAR, 5000, 100000000",PENDING,2
